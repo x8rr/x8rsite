@@ -119,21 +119,34 @@ export type GameLog = {
   top: GameTotal[];
 };
 
-// recorded by the counter worker's cron, see workers/counter
+// recorded by the counter worker's cron, see workers/counter. one poll shared
+// by everything that shows it
+let gameLog: GameLog | null = null;
+const gameSubs = new Set<(l: GameLog) => void>();
+let gamePoll: ReturnType<typeof setInterval> | undefined;
+function pullGames() {
+  fetch(`${COUNTER}/games`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      if (j && Array.isArray(j.top)) {
+        gameLog = j;
+        gameSubs.forEach((f) => f(j));
+      }
+    })
+    .catch(() => {});
+}
+
 export function useGameLog(): GameLog | null {
-  const [log, setLog] = useState<GameLog | null>(null);
+  const [log, setLog] = useState<GameLog | null>(gameLog);
   useEffect(() => {
-    let alive = true;
-    const pull = () =>
-      fetch(`${COUNTER}/games`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((j) => alive && j && Array.isArray(j.top) && setLog(j))
-        .catch(() => {});
-    pull();
-    const id = setInterval(pull, 60_000);
+    gameSubs.add(setLog);
+    if (!gamePoll) {
+      pullGames();
+      gamePoll = setInterval(pullGames, 60_000);
+    }
     return () => {
-      alive = false;
-      clearInterval(id);
+      gameSubs.delete(setLog);
+      if (!gameSubs.size) gamePoll = (clearInterval(gamePoll), undefined);
     };
   }, []);
   return log;

@@ -16,7 +16,7 @@
   inherits: true;
   initial-value: #bcbcbc;
 }
-/* how far through the current lyric line we are, see Activity.tsx */
+/* how far through the current lyric line we are, see Identity.tsx */
 @property --fill {
   syntax: "<percentage>";
   inherits: false;
@@ -41,8 +41,6 @@
   --bar: color-mix(in oklab, var(--theme-a) 70%, white);
   --page: #000;
   --page-fg: #fff;
-  --page-glow-a: color-mix(in oklab, var(--theme-a) 9%, transparent);
-  --page-glow-b: color-mix(in oklab, var(--theme-b) 10%, transparent);
 }
 :root[data-scheme="light"] {
   --fg: color-mix(in oklab, var(--theme-b) 25%, #1d1615);
@@ -60,8 +58,6 @@
   --bar: color-mix(in oklab, var(--theme-b) 60%, black);
   --page: color-mix(in oklab, var(--theme-b) 45%, var(--theme-a));
   --page-fg: var(--fg);
-  --page-glow-a: color-mix(in oklab, var(--theme-a) 85%, white);
-  --page-glow-b: color-mix(in oklab, var(--theme-b) 80%, black);
 }
 
 @theme {
@@ -87,12 +83,37 @@
 }
 
 html {
-  background:
-    radial-gradient(80% 60% at 0% 0%, var(--page-glow-a), transparent 70%),
-    radial-gradient(80% 60% at 100% 100%, var(--page-glow-b), transparent 70%),
-    var(--page);
-  background-attachment: fixed;
+  background: var(--page);
   overflow-x: clip;
+}
+
+/* the backdrop: a faint grid that fades out away from the top, and film grain
+   over everything. both fixed, so content scrolls over them */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+body::before {
+  --cell: 44px;
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--page-fg) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--page-fg) 4%, transparent) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+  background-position: center -1px;
+  mask-image: radial-gradient(110% 70% at 50% 0%, #000 10%, transparent 70%);
+}
+body::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.04;
+  z-index: 60;
+}
+:root[data-scheme="light"] body::after {
+  filter: invert(1);
+  opacity: 0.06;
 }
 body {
   margin: 0;
@@ -116,95 +137,99 @@ body {
   border-radius: 99px;
 }
 
-/* the box everything lives in, themed like a discord nitro profile: the two
-   theme colours run top to bottom, with a gradient border */
-.panel {
-  color: var(--fg);
-  border: 1px solid var(--edge);
-  border-radius: 20px;
-  /* glass: the veil shows through, blurred */
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--panel-top) var(--glass), transparent),
-    color-mix(in oklab, var(--panel-bottom) var(--glass), transparent)
-  );
-  background-clip: padding-box;
-  /* unprefixed only: the minifier adds -webkit- for safari itself, and given
-     both it kept just the prefixed one, which chrome ignores */
-  backdrop-filter: blur(22px) saturate(1.5);
-  box-shadow:
-    inset 0 1px 0 var(--sheen),
-    0 12px 32px -18px rgb(0 0 0 / 0.35);
+@font-face {
+  font-family: "ByteBounce";
+  src: url("/fonts/ByteBounce.ttf") format("truetype");
+  font-display: swap;
+}
+.font-pixel {
+  font-family: "ByteBounce", var(--font-mono);
+  font-weight: 400;
+  -webkit-font-smoothing: none;
 }
 
-.label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--label);
+/* dotted leaders between a row's name and its value (index.tsx). the dots
+   sit on the text baseline; .leader-fill inks them in the accent colour */
+.leader {
+  height: 0.55em;
+  margin-bottom: 0.22em;
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--page-fg) 22%, transparent) 0.9px, transparent 1.3px);
+  background-size: 6px 6px;
+  background-position: left bottom;
+  background-repeat: repeat-x;
+  transition: background-image 0.3s;
+}
+.leader-fill {
+  margin: 0;
+  --ink: color-mix(in oklab, var(--bar) 55%, var(--page-fg));
+  background-image: radial-gradient(circle, var(--ink) 1.5px, transparent 1.9px);
 }
 
-/* the old site's square icon buttons, springy hover and all */
-.sq {
-  position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  border: 1px solid var(--color-line);
-  border-radius: 12px;
-  color: var(--fg);
+.row {
+  transition: background 0.25s;
+}
+.row-name {
+  transition: translate 0.35s var(--ease-bounce);
+}
+.row-arrow {
+  opacity: 0;
+  translate: -4px 2px;
+  transition:
+    opacity 0.2s,
+    translate 0.35s var(--ease-bounce);
+}
+a.row:hover {
+  background: color-mix(in oklab, var(--page-fg) 4%, transparent);
+}
+a.row:hover .row-name {
+  translate: 3px 0;
+}
+a.row:hover .row-arrow {
+  opacity: 0.7;
+  translate: 0 0;
+}
+a.row:hover .leader {
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--page-fg) 45%, transparent) 0.9px, transparent 1.3px);
+}
+.row .leader-fill,
+a.row:hover .leader-fill {
+  background-image: radial-gradient(circle, var(--ink) 1.5px, transparent 1.9px);
+}
+
+/* pfp lens (Identity.tsx): photo normally; while hovered, a soft circle
+   around the cursor swaps it for the ascii render */
+@property --lens {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+.pfp-lens {
+  --mx: 50%;
+  --my: 50%;
+  transition: --lens 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pfp-lens:hover {
+  --lens: 88px;
+}
+/* one layer (dark disc + ascii) fading over the untouched photo, so the edge
+   is a straight blend with no dark ring where two fades overlap */
+.pfp-ascii {
+  mask-image: radial-gradient(circle var(--lens) at var(--mx) var(--my), #000 70%, transparent 100%);
+}
+
+/* stack icons, in their own colours */
+.stack {
+  background: color-mix(in oklab, var(--page-fg) 6%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--page-fg) 7%, transparent);
   transition:
     translate 0.3s var(--ease-bounce),
     scale 0.3s var(--ease-bounce),
     background 0.2s;
 }
-.sq:hover {
-  scale: 1.1;
-  translate: 0 -15%;
-  background: color-mix(in oklab, var(--fg) 10%, transparent);
-}
-.sq:active {
-  scale: 0.95;
-  translate: 0 0;
-}
-
-/* anything that lifts on hover moves out from under the cursor, loses hover,
-   drops back, and flickers. while hovered, stretch an invisible hit area
-   down over the spot it lifted from so the hover holds */
-.sq::after,
-.lift::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-.sq:hover::after,
-.lift:hover::after {
-  bottom: -45%;
-}
-.lift {
-  position: relative;
-}
-
-.marquee {
-  display: flex;
-  width: max-content;
-  animation: marquee var(--speed, 40s) linear infinite;
-}
-.marquee-reverse {
-  animation-direction: reverse;
-}
-.marquee-pause:hover .marquee {
-  animation-play-state: paused;
-}
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.fade-x {
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+.stack:hover {
+  translate: 0 -3px;
+  scale: 1.08;
+  background: color-mix(in oklab, var(--page-fg) 12%, transparent);
 }
 
 .blink {
@@ -213,19 +238,6 @@ body {
 @keyframes blink {
   50% {
     opacity: 0;
-  }
-}
-
-.eq span {
-  animation: eq 0.9s ease-in-out infinite alternate;
-  transform-origin: bottom;
-}
-@keyframes eq {
-  0% {
-    transform: scaleY(0.25);
-  }
-  100% {
-    transform: scaleY(1);
   }
 }
 
@@ -249,41 +261,24 @@ body {
   --fill: 106%;
 }
 
-.breathe {
-  animation: breathe 1.4s ease-in-out infinite;
+/* a freshly mounted line can't transition, so the single-line karaoke in
+   Identity.tsx sweeps --fill with an animation instead, started partway in
+   (negative delay) if we arrive mid-line */
+.lyric[data-state="sing"] {
+  animation: sing var(--len, 2s) linear var(--at, 0s) both;
 }
-@keyframes breathe {
-  0%,
-  100% {
-    opacity: 0.25;
-    scale: 0.8;
+@keyframes sing {
+  from {
+    --fill: -8%;
   }
-  50% {
-    opacity: 1;
-    scale: 1.1;
+  to {
+    --fill: 106%;
   }
 }
 
 /* white-on-transparent logos vanish on light cards, so only flip them on dark */
 :root:not([data-scheme="light"]) .invert-on-dark {
   filter: invert(1);
-}
-
-/* discord's status shapes, cut out with the card colour */
-.status {
-  border-radius: 9999px;
-  border: 5px solid var(--color-panel);
-  background: var(--status);
-  transition: background 0.5s;
-}
-.status[data-status="idle"] {
-  background: radial-gradient(circle at 18% 22%, var(--color-panel) 0 38%, transparent 39%), var(--status);
-}
-.status[data-status="dnd"] {
-  background: linear-gradient(var(--color-panel), var(--color-panel)) center / 60% 26% no-repeat, var(--status);
-}
-.status[data-status="offline"] {
-  background: radial-gradient(circle, var(--color-panel) 0 32%, transparent 33%), var(--status);
 }
 
 .pixelated {

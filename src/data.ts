@@ -27,81 +27,30 @@ export const STACK: Skill[] = [
   { name: "c++ (learning)", icon: devicon("cplusplus"), learning: true },
 ];
 
-export type Crew = { name: string; href?: string; role: string; icon?: string; blurb?: string };
+// the lists themselves live in the github readme (see lib/github.ts). these
+// just dress them up: logos and cover art, matched by name
+export const LOGOS: Record<string, string> = {
+  cherri: "https://cherrion.top/assets/img/fav.png",
+  breeze: "/img/logos/breeze.webp",
+  vortex: "/img/vtx.png",
+  nautilusos: "/img/logos/nautilus.png",
+  gust: "/img/logos/nautilus.png",
+  fern: "/img/logos/fern.svg",
+  lucide: "/img/logos/lucide.png",
+  "wasm.rip": "/img/logos/wasm.png",
+  gmshelf: "/img/logos/gmshelf.png",
+  "stratus-api": "/img/stratus.svg",
+  "nimbus-api": "/img/stratus.svg",
+  sapphire: "/img/sapphire.png",
+};
 
-// the things i run, shown big
-export const RUNNING: Crew[] = [
-  {
-    name: "cherri",
-    href: "https://cherrion.top/",
-    role: "co-owner",
-    icon: "https://cherrion.top/assets/img/fav.png",
-    blurb: "an all-in-one site: chat, play, watch, browse, and more",
-  },
-  {
-    name: "breeze",
-    href: "https://breezeunb.locker/",
-    role: "owner",
-    icon: "/img/logos/breeze.webp",
-  },
+// webport cover art, matched by a word in the name
+export const PORT_ART: [RegExp, string][] = [
+  [/crashout/i, "/img/logos/crashout-crew.jpg"],
+  [/dungeons/i, "/img/logos/minecraft-dungeons.jpg"],
 ];
 
-export const CREWS: Crew[] = [
-  { name: "vortex", href: "https://vtx.chat", role: "developer", icon: "/img/vtx.png" },
-  { name: "nautilus labs", href: "https://github.com/nautilus-os", role: "developer", icon: "/img/logos/nautilus.png" },
-  { name: "fern", href: "https://fern.best/", role: "helper", icon: "/img/logos/fern.svg" },
-  { name: "opium", href: "https://opium.best", role: "helper" },
-  { name: "lucide", href: "https://lucideon.top", role: "helper", icon: "/img/logos/lucide.png" },
-  { name: "quasar", role: "helper" },
-  { name: "wasm.rip", href: "https://wasm.rip", role: "member", icon: "/img/logos/wasm.png" },
-];
-
-export type Repo = { name: string; href: string; blurb: string; icon?: string; glyph?: "music" | "movies"; tag: string };
-
-export const REPOS: Repo[] = [
-  {
-    name: "stratus",
-    href: "https://github.com/x8rr/stratus-api",
-    blurb: "cloud gaming api: drop 180+ aaa titles into any website",
-    icon: "/img/stratus.svg",
-    tag: "api",
-  },
-  {
-    name: "sapphire",
-    href: "https://github.com/x8rr/sapphire",
-    blurb: "run mv3 chrome extensions inside a website, as a scramjet plugin",
-    icon: "/img/sapphire.png",
-    tag: "lib",
-  },
-  {
-    name: "music",
-    href: "https://github.com/x8rr/music",
-    blurb: "a music api that just works",
-    glyph: "music",
-    tag: "api",
-  },
-  {
-    name: "movies",
-    href: "https://github.com/x8rr/movies",
-    blurb: "a movies api",
-    glyph: "movies",
-    tag: "api",
-  },
-  {
-    name: "gmshelf",
-    href: "https://github.com/gmshelf",
-    blurb: "game delivery api",
-    icon: "/img/logos/gmshelf.png",
-    tag: "api",
-  },
-];
-
-export type Port = { name: string; href?: string; wip?: boolean; art: string };
-
-export const WEBPORTS: Port[] = [
-  { name: "crashout crew", href: "https://wasm.rip/files/cc/index.html", art: "/img/logos/crashout-crew.jpg" },
-  { name: "minecraft dungeons", wip: true, art: "/img/logos/minecraft-dungeons.jpg" },
-];
+export const logoFor = (name: string) => LOGOS[name.toLowerCase()];
 
 export type Social = { key: "discord" | "github" | "email"; label: string; href: string };
 

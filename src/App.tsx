@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import Veil from "./components/Veil";
 import Splash from "./components/Splash";
 import { DISCORD_ID } from "./data";
 import { isLight, useDiscordProfile } from "./lib/hooks";
-import { useLanyard } from "./lib/lanyard";
-import Profile from "./sections/Profile";
-import { GamesCard, SpotifyCard } from "./sections/Activity";
-import Projects from "./sections/Projects";
+import Identity from "./sections/Identity";
+import { Code, Games, Ports, Projects } from "./sections/Index";
 import Buttons from "./sections/Buttons";
 
 const seen = () => {
@@ -19,10 +16,8 @@ const seen = () => {
 };
 
 export default function App() {
-  const p = useLanyard();
   const [entered, setEntered] = useState(seen);
-  const dc = useDiscordProfile(DISCORD_ID);
-  const theme = dc?.theme;
+  const theme = useDiscordProfile(DISCORD_ID)?.theme;
 
   // apply the live discord theme, and remember it so the next load paints it
   // straight away (see the inline script in index.html)
@@ -46,37 +41,36 @@ export default function App() {
   };
 
   const rise = (i: number) => ({
-    initial: { opacity: 0, y: 24 },
-    animate: entered ? { opacity: 1, y: 0 } : {},
-    transition: { duration: 0.8, delay: 0.15 + i * 0.08, ease: [0.16, 1, 0.3, 1] as const },
+    initial: { opacity: 0, y: 20, filter: "blur(6px)" },
+    animate: { opacity: 1, y: 0, filter: "blur(0px)" },
+    transition: { duration: 0.9, delay: 0.1 + i * 0.07, ease: [0.16, 1, 0.3, 1] as const },
   });
 
   return (
     <>
-      <Veil />
       <AnimatePresence>{!entered && <Splash onEnter={enter} />}</AnimatePresence>
 
-      <main className="mx-auto grid max-w-[1080px] grid-cols-1 items-start gap-3 px-4 py-10 sm:py-16 lg:grid-cols-[400px_1fr]">
-        <motion.div {...rise(0)} className="lg:sticky lg:top-16">
-          <Profile />
-        </motion.div>
-        <div className="min-w-0 space-y-3">
-          <motion.div {...rise(1)}>
-            <SpotifyCard sp={p.spotify} />
-          </motion.div>
-          <motion.div {...rise(2)}>
-            <GamesCard games={p.games} />
-          </motion.div>
-          <motion.div {...rise(3)}>
-            <Projects />
-          </motion.div>
-        </div>
-      </main>
+      {entered && (
+        <main className="mx-auto grid max-w-[1120px] grid-cols-1 gap-x-20 gap-y-14 px-6 py-12 sm:py-20 lg:grid-cols-[320px_1fr]">
+          <motion.aside {...rise(0)} className="lg:sticky lg:top-12 lg:self-start">
+            <Identity />
+          </motion.aside>
 
-      <motion.div {...rise(4)}>
-        <Buttons />
-        <p className="pb-8 text-center font-mono text-xs text-page-fg/40">x8r.dev</p>
-      </motion.div>
+          <div className="min-w-0 space-y-14">
+            {[Projects, Code, Ports, Games, Buttons].map((S, i) => (
+              <motion.div key={i} {...rise(i + 1)}>
+                <S />
+              </motion.div>
+            ))}
+            <motion.footer {...rise(7)} className="flex justify-between border-t border-page-fg/10 pt-4 font-mono text-[11px] text-page-fg/30">
+              <span>x8r.dev</span>
+              <a href="https://github.com/x8rr/x8rr" target="_blank" rel="noreferrer" className="hover:text-page-fg">
+                lists synced from my github readme ↗
+              </a>
+            </motion.footer>
+          </div>
+        </main>
+      )}
     </>
   );
 }

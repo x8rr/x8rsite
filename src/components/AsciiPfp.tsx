@@ -64,12 +64,14 @@ function hsvToRgb(h: number, s: number, v: number) {
 // github avatar: each cell gets the glyph whose tone + shape best matches that
 // patch of the photo, in the photo's own colour, clipped to a true circle and
 // decoding in from noise
-export default function AsciiPfp({ src, cols = 80, className = "" }: { src: string; cols?: number; className?: string }) {
+// interactive: glyphs near the cursor scramble back into noise and resettle
+export default function AsciiPfp({ src, cols = 80, className = "", interactive = false }: { src: string; cols?: number; className?: string; interactive?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     let raf = 0;
     let alive = true;
+    let cleanup = () => {};
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = async () => {
@@ -151,6 +153,9 @@ export default function AsciiPfp({ src, cols = 80, className = "" }: { src: stri
         return Math.hypot(x, y) * 1400 + Math.random() * 700;
       });
       const t0 = performance.now();
+      const heat = new Float32Array(cells.length);
+      let mx = -1e4, my = -1e4;
+      const R = W * 0.16;
 
       const draw = (t: number) => {
         const el = t - t0;
@@ -159,25 +164,49 @@ export default function AsciiPfp({ src, cols = 80, className = "" }: { src: stri
         for (let i = 0; i < cells.length; i++) {
           const cell = cells[i];
           if (!cell) continue;
+          const x = (i % cols) * cw, y = Math.floor(i / cols) * CH;
           let c = cell.c;
           if (el < settle[i]) {
             done = false;
             if (el < settle[i] - 500) continue;
             c = NOISE[(Math.random() * NOISE.length) | 0];
+          } else if (interactive) {
+            const d = Math.hypot(x + cw / 2 - mx, y + CH / 2 - my);
+            if (d < R) heat[i] = Math.max(heat[i], 1 - d / R);
+            if (heat[i] > 0.02) {
+              done = false;
+              if (Math.random() < heat[i] * 0.85) c = NOISE[(Math.random() * NOISE.length) | 0];
+              heat[i] *= 0.9;
+            }
           }
           ctx.fillStyle = cell.color;
-          ctx.fillText(c, (i % cols) * cw, Math.floor(i / cols) * CH);
+          ctx.fillText(c, x, y);
         }
-        if (!done) raf = requestAnimationFrame(draw);
+        raf = done ? 0 : requestAnimationFrame(draw);
       };
       raf = requestAnimationFrame(draw);
+
+      if (interactive) {
+        const kick = () => {
+          if (!raf && alive) raf = requestAnimationFrame(draw);
+        };
+        const move = (e: PointerEvent) => {
+          const r = canvas.getBoundingClientRect();
+          mx = ((e.clientX - r.left) * W) / r.width;
+          my = ((e.clientY - r.top) * H) / r.height;
+          if (mx > -R && my > -R && mx < W + R && my < H + R) kick();
+        };
+        addEventListener("pointermove", move);
+        cleanup = () => removeEventListener("pointermove", move);
+      }
     };
     img.src = src;
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
+      cleanup();
     };
-  }, [src, cols]);
+  }, [src, cols, interactive]);
 
   return <canvas ref={ref} className={className} aria-hidden="true" />;
 }

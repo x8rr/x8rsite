@@ -110,7 +110,7 @@ export default function Intro() {
         <Pfp />
         <h1 className="mt-7 text-pretty text-[22px] leading-[1.5] tracking-[-0.01em] sm:text-2xl sm:leading-[1.45]">
           i'm <span className="font-medium text-fg">x8r</span>, a 14 year old <span className="font-medium text-fg">fullstack dev</span> and{" "}
-          <span className="font-medium text-fg">web porter</span>. founder and <span className="whitespace-nowrap">ex-owner</span> of <Mention name="cherri" href="https://cherrion.top/" />, owner of{" "}
+          <span className="font-medium text-fg">web porter</span>. founder and <span className="whitespace-nowrap">ex-owner</span> of <Mention name="cherri" href="https://cherri.rip/" />, owner of{" "}
           <Mention name="prismarine" href="https://breezeunb.locker/" />.
         </h1>
         <p className="mt-4 text-pretty">

@@ -1,0 +1,13 @@
+diff --git a/dist/src/am-lyrics.js b/dist/src/am-lyrics.js
+index 5d659f78a7933bbc86a2d80a1f6162467cd0b6a6..0c3558073d5ba57575aa4fa01efa78ceeb516c15 100644
+--- a/dist/src/am-lyrics.js
++++ b/dist/src/am-lyrics.js
+@@ -1270,7 +1270,7 @@ function isSpicyVerified() {
+   return sessionVerified && !challengeActive;
+ }
+ function isSpicyDisabled() {
+-  return typeof window === 'undefined' || typeof document === 'undefined' || Date.now() < disabledUntil;
++  return true; // patched: its SDK pops a captcha over the page
+ }
+ function getOrCreateSpicyClient(key) {
+   if (clientInstance && clientKey === key) {

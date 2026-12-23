@@ -10,28 +10,17 @@ export const avatar = (size = 256) => `https://avatars.githubusercontent.com/u/$
 // "playing" presences that aren't games. keep in sync with workers/counter
 export const IGNORED_GAMES = new Set(["cherrion.top"]);
 
-const devicon = (n: string, v = "original") => `https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/${n}/${n}-${v}.svg`;
-
-export type Skill = { name: string; icon: string; learning?: boolean };
-
-export const STACK: Skill[] = [
-  { name: "html", icon: devicon("html5") },
-  { name: "css", icon: devicon("css3") },
-  { name: "javascript", icon: devicon("javascript") },
-  { name: "typescript", icon: devicon("typescript") },
-  { name: "react", icon: devicon("react") },
-  { name: "node", icon: devicon("nodejs") },
-  { name: "bun", icon: devicon("bun") },
-  { name: "fastify", icon: devicon("fastify") },
-  { name: "python (learning)", icon: devicon("python"), learning: true },
-  { name: "c++ (learning)", icon: devicon("cplusplus"), learning: true },
-];
+export const STACK = ["html", "css", "javascript", "typescript", "react", "node", "bun", "fastify"];
+export const LEARNING = ["python", "c++"];
 
 // the lists themselves live in the github readme (see lib/github.ts). these
 // just dress them up: logos and cover art, matched by name
 export const LOGOS: Record<string, string> = {
-  cherri: "https://cherrion.top/assets/img/fav.png",
-  breeze: "/img/logos/breeze.webp",
+  cherri: "/img/logos/cherri.png",
+  quasar: "/img/logos/quasar.png",
+  toustream: "/img/logos/toustream.png",
+  "nocturne.lol": "/img/logos/nocturne.svg",
+  prismarine: "/img/logos/prismarine.png",
   vortex: "/img/vtx.png",
   nautilusos: "/img/logos/nautilus.png",
   gust: "/img/logos/nautilus.png",
@@ -50,7 +39,13 @@ export const PORT_ART: [RegExp, string][] = [
   [/dungeons/i, "/img/logos/minecraft-dungeons.jpg"],
 ];
 
-export const logoFor = (name: string) => LOGOS[name.toLowerCase()];
+// "prismarine (formerly breeze)" -> ["prismarine", "formerly breeze"]
+export const splitName = (name: string): [string, string?] => {
+  const m = name.match(/^(.*?)\s*\((.+)\)$/);
+  return m ? [m[1], m[2]] : [name];
+};
+
+export const logoFor = (name: string) => LOGOS[splitName(name)[0].toLowerCase()];
 
 export type Social = { key: "discord" | "github" | "email"; label: string; href: string };
 
@@ -60,12 +55,10 @@ export const SOCIALS: Social[] = [
   { key: "email", label: "email", href: "mailto:me@x8r.dev" },
 ];
 
-// live: draw it with LiveButton instead of the image (own button only)
-export type ButtonItem = { src: string; alt: string; href?: string; live?: boolean };
+export type ButtonItem = { src: string; alt: string; href?: string };
 
-// 88x31s. own button first (no link), then sites/tools i like
+// 88x31s of sites/tools i like
 export const BUTTONS: ButtonItem[] = [
-  { src: "/img/button.gif", alt: "x8r", live: true },
   { src: "/img/buttons/geeked.png", alt: "geeked.wtf", href: "https://geeked.wtf/" },
   { src: "/img/buttons/github.png", alt: "GitHub", href: "https://github.com/" },
   { src: "/img/buttons/discord.png", alt: "Discord", href: "https://discord.com/" },

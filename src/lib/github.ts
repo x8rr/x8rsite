@@ -19,6 +19,8 @@ export type Entry = {
 
 export type Readme = {
   tagline: string;
+  // a second "# heading [with](link)" at the top: the current announcement
+  news: { text: string; href: string } | null;
   projects: Entry[];
   apis: Entry[];
   ports: Entry[];
@@ -41,13 +43,15 @@ export type Repo = {
 export type GithubData = {
   readme: Readme;
   repos: Repo[];
+  // listed repos that live under someone else (orgs), so they get stats too
+  extra: Repo[];
   followers: number | null;
 };
 
 const ITEM = /^\s*[-*]\s+(?:\[([^\]]+)\]\(([^)\s]+)\)|([^()]+?))\s*(?:\(([^)]+)\))?\s*(?:[-–—:]\s*(.+))?\s*$/;
 
 export function parseReadme(md: string): Readme {
-  const out: Readme = { tagline: "", projects: [], apis: [], ports: [] };
+  const out: Readme = { tagline: "", news: null, projects: [], apis: [], ports: [] };
   let bucket: Entry[] | null = null;
   let intro = true;
 
@@ -59,7 +63,12 @@ export function parseReadme(md: string): Readme {
       bucket = /port/.test(t) ? out.ports : /api|lib/.test(t) ? out.apis : /project|own|help/.test(t) ? out.projects : null;
       continue;
     }
-    if (/^#\s/.test(line)) continue;
+    if (/^#\s/.test(line)) {
+      const link = intro && line.match(/^#\s+(.*?)\[([^\]]+)\]\((https?:[^)\s]+)\)/);
+      // the title line is just "# [x8r](site)", with nothing before the link
+      if (link && link[1].trim()) out.news = { text: `${link[1].replace(/!/g, "").trim().toLowerCase()}: ${link[2]}`, href: link[3] };
+      continue;
+    }
     if (intro && line.trim() && !out.tagline) {
       out.tagline = line.trim().replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
       continue;
@@ -69,10 +78,10 @@ export function parseReadme(md: string): Readme {
     const [, label, href, plain, paren, rest] = m;
     const name = (label ?? plain ?? "").trim();
     if (!name) continue;
-    // the label sometimes says owner/repo; the link is the source of truth
+    // for an "owner/repo" label, the link is the source of truth
     const gh = href?.match(/github\.com\/[^/]+\/([^/#?]+)/);
     bucket!.push({
-      name: gh ? gh[1] : name.replace(/^[\w.-]+\//, ""),
+      name: gh && name.includes("/") ? gh[1] : name,
       href,
       role: paren?.trim(),
       blurb: rest?.trim(),
@@ -82,7 +91,7 @@ export function parseReadme(md: string): Readme {
 }
 
 const FALLBACK = parseReadme(fallbackMd);
-const KEY = "x8r:gh:v1";
+const KEY = "x8r:gh:v3";
 const TTL = 10 * 60 * 1000;
 
 type Cached = GithubData & { t: number };
@@ -98,30 +107,40 @@ function readCache(): Cached | null {
 
 let req: Promise<GithubData> | null = null;
 
-function load(prev: Cached | null): Promise<GithubData> {
-  const json = (u: string) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  return Promise.all([
+const json = (u: string) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
+async function load(prev: Cached | null): Promise<GithubData> {
+  const [md, repos, user] = await Promise.all([
     fetch(`https://raw.githubusercontent.com/${GITHUB}/${GITHUB}/HEAD/README.md`)
       .then((r) => (r.ok ? r.text() : null))
       .catch(() => null),
     json(`https://api.github.com/users/${GITHUB}/repos?per_page=100&sort=pushed`),
     json(`https://api.github.com/users/${GITHUB}`),
-  ]).then(([md, repos, user]) => {
-    // a rate-limited or failed piece keeps what we had before
-    const data: GithubData = {
-      readme: md ? parseReadme(md) : (prev?.readme ?? FALLBACK),
-      repos: Array.isArray(repos) ? repos : (prev?.repos ?? []),
-      followers: typeof user?.followers === "number" ? user.followers : (prev?.followers ?? null),
-    };
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ ...data, t: Date.now() }));
-    } catch {}
-    return data;
-  });
+  ]);
+  const readme = md ? parseReadme(md) : (prev?.readme ?? FALLBACK);
+  const extra = await Promise.all(
+    readme.apis.map(async (e) => {
+      const [, owner, name] = e.href?.match(/github\.com\/([^/]+)\/([^/#?]+)/) ?? [];
+      if (!owner || owner.toLowerCase() === GITHUB.toLowerCase()) return null;
+      const hit = await json(`https://api.github.com/repos/${owner}/${name}`);
+      return (hit ?? prev?.extra.find((r) => r.html_url === e.href) ?? null) as Repo | null;
+    }),
+  );
+  // a rate-limited or failed piece keeps what we had before
+  const data: GithubData = {
+    readme,
+    repos: Array.isArray(repos) ? repos : (prev?.repos ?? []),
+    extra: extra.filter((r) => r !== null),
+    followers: typeof user?.followers === "number" ? user.followers : (prev?.followers ?? null),
+  };
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ...data, t: Date.now() }));
+  } catch {}
+  return data;
 }
 
 export function useGithub(): GithubData {
-  const [data, setData] = useState<GithubData>(() => readCache() ?? { readme: FALLBACK, repos: [], followers: null });
+  const [data, setData] = useState<GithubData>(() => readCache() ?? { readme: FALLBACK, repos: [], extra: [], followers: null });
   useEffect(() => {
     let alive = true;
     const cached = readCache();

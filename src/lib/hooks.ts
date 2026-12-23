@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { avatar, COUNTER } from "../data";
 import { paletteFromPixels } from "../../scripts/button/palette.mjs";
-import type { Spotify } from "./lanyard";
 
 export function useNow(every = 1000): number {
   const [now, setNow] = useState(Date.now);
@@ -150,57 +149,6 @@ export function useGameLog(): GameLog | null {
     };
   }, []);
   return log;
-}
-
-export type LyricLine = { t: number; text: string };
-
-function parseLrc(lrc: string): LyricLine[] {
-  const out: LyricLine[] = [];
-  const re = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
-  for (const raw of lrc.split("\n")) {
-    const text = raw.replace(re, "").trim();
-    re.lastIndex = 0;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(raw))) {
-      const frac = m[3] ? parseInt(m[3].padEnd(3, "0"), 10) / 1000 : 0;
-      out.push({ t: parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + frac, text });
-    }
-  }
-  return out.filter((l) => l.text).sort((a, b) => a.t - b.t);
-}
-
-// time-synced lyrics from lrclib (free, no key). [] when there are none
-export function useLyrics(sp: Spotify | null): LyricLine[] {
-  const [lines, setLines] = useState<{ id: string; lines: LyricLine[] }>({ id: "", lines: [] });
-  const id = sp?.trackId ?? "";
-  useEffect(() => {
-    if (!sp) return;
-    let alive = true;
-    const artist = sp.artist.split(";")[0].trim();
-    const secs = Math.max(1, Math.round((sp.end - sp.start) / 1000));
-    const exact = new URLSearchParams({ artist_name: artist, track_name: sp.song, album_name: sp.album, duration: String(secs) });
-    const loose = new URLSearchParams({ artist_name: artist, track_name: sp.song });
-
-    // exact lookup misses whenever spotify's album name differs from lrclib's
-    // (deluxe editions, remasters), so fall back to a search and take the
-    // closest-length synced result
-    (async () => {
-      const hit = await fetch(`https://lrclib.net/api/get?${exact}`).then((r) => (r.ok ? r.json() : null));
-      let synced: string | null = hit?.syncedLyrics ?? null;
-      if (!synced) {
-        const found: { duration: number; syncedLyrics: string | null }[] = await fetch(`https://lrclib.net/api/search?${loose}`).then((r) => (r.ok ? r.json() : []));
-        synced =
-          found
-            .filter((f) => f.syncedLyrics && Math.abs(f.duration - secs) <= 3)
-            .sort((a, b) => Math.abs(a.duration - secs) - Math.abs(b.duration - secs))[0]?.syncedLyrics ?? null;
-      }
-      if (alive) setLines({ id: sp.trackId, lines: synced ? parseLrc(synced) : [] });
-    })().catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [id]);
-  return lines.id === id ? lines.lines : [];
 }
 
 export function ago(ms: number): string {

@@ -1,38 +1,36 @@
-import { BUTTONS, type ButtonItem } from "../data";
+import Digits from "../components/Digits";
 import LiveButton from "../components/LiveButton";
-import { Section } from "./Index";
+import { BUTTONS } from "../data";
+import { useViewCount } from "../lib/hooks";
 
-function Badge({ b }: { b: ButtonItem }) {
-  const img = b.live ? (
-    <LiveButton className="block transition duration-300 ease-bounce group-hover:-translate-y-1 group-hover:scale-110" />
-  ) : (
-    <img
-      src={b.src}
-      alt={b.alt}
-      title={b.alt}
-      loading="lazy"
-      className="pixelated block h-[31px] w-[88px] transition duration-300 ease-bounce group-hover:-translate-y-1 group-hover:scale-110"
-    />
-  );
-  return b.href ? (
-    <a href={b.href} target="_blank" rel="noreferrer" className="group shrink-0">
-      {img}
-    </a>
-  ) : (
-    <span className="group shrink-0" title={b.live ? "grab it: x8r.dev/img/button.gif" : b.alt}>
-      {img}
-    </span>
-  );
-}
+const lift = "block transition-transform duration-200 ease-out hover:-translate-y-0.5";
 
 export default function Buttons() {
+  const views = useViewCount();
   return (
-    <Section n="05" title="88x31" count={<a href="/img/button.gif" className="hover:text-page-fg">get mine ↗</a>}>
-      <div className="flex flex-wrap gap-2">
-        {BUTTONS.map((b) => (
-          <Badge key={b.src} b={b} />
-        ))}
-      </div>
-    </Section>
+    <footer>
+      <ul className="flex flex-wrap gap-1.5">
+        <li>
+          <a href="/img/button.gif" target="_blank" rel="noreferrer" title="grab my button" className={lift}>
+            <LiveButton />
+          </a>
+        </li>
+        {BUTTONS.map((b) => {
+          const img = <img src={b.src} alt={b.alt} loading="lazy" className="block h-[31px] w-[88px] [image-rendering:pixelated]" />;
+          return (
+            <li key={b.src} title={b.alt}>
+              {b.href ? (
+                <a href={b.href} target="_blank" rel="noreferrer" className={lift}>
+                  {img}
+                </a>
+              ) : (
+                img
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-10 flex items-center gap-1.5">{views === null ? "…" : <Digits value={views} className="text-fg" />} views</p>
+    </footer>
   );
 }

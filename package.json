@@ -12,8 +12,7 @@
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
-    "@fontsource-variable/geist-mono": "^5.3.0",
-    "lucide-react": "^1.67.0",
+    "@uimaxbai/am-lyrics": "^1.11.2",
     "motion": "^14.9.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -30,5 +29,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.3.5",
     "wrangler": "^4.157.0"
+  },
+  "patchedDependencies": {
+    "@uimaxbai/am-lyrics@1.11.2": "patches/@uimaxbai%2Fam-lyrics@1.11.2.patch"
   }
 }

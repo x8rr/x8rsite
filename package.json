@@ -11,8 +11,8 @@
     "button": "node scripts/button/render.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.3.0",
     "@uimaxbai/am-lyrics": "^1.11.2",
+    "inter-ui": "^4.1.1",
     "motion": "^14.9.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

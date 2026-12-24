@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource-variable/geist";
+@import "inter-ui/inter-variable.css";
 
 /* the discord profile theme (or the pfp's colours), set by App.tsx */
 @property --theme-a {
@@ -16,7 +16,10 @@
 @theme {
   --color-page: var(--page);
   --color-fg: var(--fg);
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "InterVariable", ui-sans-serif, system-ui, sans-serif;
+  /* the glyph variants kelp's default font turns on */
+  --font-sans--font-feature-settings: "tnum", "zero", "cv01", "cv02", "cv03", "cv04", "cv06", "cv09", "cv10", "cv11",
+    "cv13", "ss08", "dlig";
 }
 
 :root {

@@ -49,7 +49,7 @@ export default function Lyrics({ sp }: { sp: Spotify }) {
       song-album={sp.album}
       song-duration={sp.end - sp.start}
       query={`${sp.song} ${artist}`}
-      font-family="'Geist Variable', sans-serif"
+      font-family="InterVariable, sans-serif"
       highlight-color="#fff"
       // there's nothing to seek: it's someone else's spotify
       ignore-taps

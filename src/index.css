@@ -64,11 +64,12 @@ body {
 }
 
 /* sized down: the compact variables are its under-520px layout, the base ones
-   everything above that */
+   everything above that. the box bleeds 14px past the column (the compact
+   layout's own inline padding) so line blur isn't sliced off at the sides */
 .lyrics {
   display: block;
   height: 112px;
-  margin-top: 12px;
+  margin: 12px -14px 0;
   overflow: hidden;
   --lyplus-font-size-base: 20px;
   --am-lyrics-line-spacing: 4px;
@@ -76,9 +77,10 @@ body {
   --am-lyrics-compact-font-size: 20px;
   --am-lyrics-compact-line-spacing: 4px;
   --am-lyrics-compact-selected-position: 24%;
-  --am-lyrics-inline-padding: 0px;
+  --am-lyrics-inline-padding: 14px;
   --lyplus-padding-line: 0px;
-  mask-image: linear-gradient(#000 55%, transparent);
+  /* fade both edges: lines scroll out through the top too */
+  mask-image: linear-gradient(transparent, #000 24px, #000 55%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
